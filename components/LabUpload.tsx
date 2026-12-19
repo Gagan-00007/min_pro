@@ -8,7 +8,7 @@ export type LabUploadStage =
   | "running_ocr"
   | "ready";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 const ACCEPTED_TYPES = new Set([
   "application/pdf",
   "image/png",
@@ -21,7 +21,7 @@ export function validateLabFileClient(file: File): string | null {
     return "The selected file is empty.";
   }
   if (file.size > MAX_BYTES) {
-    return "File exceeds the 10 MB maximum size limit.";
+    return "File exceeds the 4 MB maximum size limit.";
   }
   const type = file.type.toLowerCase();
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -92,9 +92,9 @@ export function LabUpload({
         phone numbers, emails and addresses are removed first. Nothing is saved.
       </p>
       <p className="text-[11px] text-slate-500 dark:text-slate-400">
-        Tip: Text PDFs downloaded from your lab&apos;s website work best of all.
-        For scanned or phone-photo files, a clear, straight, well-lit photo of
-        a single page works best.
+        Tip: Text PDFs downloaded from your lab&apos;s website work best of all
+        (PDF, PNG, JPG up to 4 MB). For scanned or phone-photo files, a clear,
+        straight, well-lit photo of a single page works best.
       </p>
 
       {error && (

@@ -31,17 +31,20 @@ vi.mock("tesseract.js", () => ({
 }));
 
 import { POST } from "@/app/api/labs/route";
+import { resetRateLimits } from "@/lib/rateLimit";
 
 function makeUploadRequest(file: File): NextRequest {
   const formData = new FormData();
   formData.append("file", file);
   return {
+    headers: new Headers(),
     formData: async () => formData,
   } as unknown as NextRequest;
 }
 
 describe("POST /api/labs", () => {
   beforeEach(() => {
+    resetRateLimits();
     mockWatsonxChat.mockReset();
     mockPdfParse.mockReset();
     mockPdfJsGetDocument.mockReset();
@@ -57,8 +60,8 @@ describe("POST /api/labs", () => {
     expect(mockWatsonxChat).not.toHaveBeenCalled();
   });
 
-  it("rejects oversized files (>10 MB)", async () => {
-    const bigBytes = new Uint8Array(10 * 1024 * 1024 + 1);
+  it("rejects oversized files (>4 MB)", async () => {
+    const bigBytes = new Uint8Array(4 * 1024 * 1024 + 1);
     bigBytes[0] = 0x25;
     bigBytes[1] = 0x50;
     bigBytes[2] = 0x44;
@@ -235,5 +238,21 @@ describe("POST /api/labs", () => {
       hemoglobin: null,
     });
     expect(mockWatsonxChat).not.toHaveBeenCalled();
+  });
+
+  it("returns manualEntryRequired instead of 500 when OCR throws at runtime", async () => {
+    mockOcrRecognize.mockRejectedValueOnce(new Error("WASM load failed"));
+
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+    const file = new File([pngBytes], "broken-ocr.png", { type: "image/png" });
+
+    const res = await POST(makeUploadRequest(file));
+    const data = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(data.manualEntryRequired).toBe(true);
+    expect(data.message).toBe(
+      "I couldn't read this automatically. Please type the values from your report."
+    );
   });
 });

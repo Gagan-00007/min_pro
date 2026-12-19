@@ -75,7 +75,7 @@ A calm, local-only Next.js (App Router, TypeScript, Tailwind CSS) educational an
   - Print `sample-data/fake-lab-report.txt` to PDF (e.g., open in Notepad/browser and Print to PDF).
   - Upload or drag-and-drop the PDF onto the chat area. Verify the confirmation card opens with `TSH 6.2`, `Vitamin D3 13`, `Vitamin B12 180`, `Ferritin 18`, `Hemoglobin 10.5` and live flag badges.
   - Edit a value and observe the flag badge update. Click **Confirm and use in chat** and verify the template-generated framing message appears without diagnostic/causal claims.
-  - Try uploading a `.txt` file or a file > 10 MB and verify it is rejected cleanly.
+  - Try uploading a `.txt` file or a file > 4 MB and verify it is rejected cleanly.
 - **Phase 5 (Dashboard, Printable Summary, Privacy Page)**
   - Check that the dashboard shows `"Based on the topics discussed so far"`, `"X of 9 topics"` / `"Y of 7 topics"`, and `"Keep chatting to see an estimate"` when fewer than half of the topics are covered.
   - Click **Download summary** and check the print preview: app chrome is hidden, disclaimer is at the top, screening bands, user quotes, confirmed labs, and `"Questions to ask my doctor"` appear cleanly.
@@ -91,3 +91,16 @@ A calm, local-only Next.js (App Router, TypeScript, Tailwind CSS) educational an
 4. **2:15 – 3:45 (CBT Active Listening & Scoring)**: Have a 5-turn conversation covering sleep trouble, low energy, poor appetite, feeling down, and little interest in hobbies. Watch the **Screening Overview** dashboard update topic coverage (`5 of 9 topics`) and display the non-diagnostic PHQ-9 band estimate.
 5. **3:45 – 4:30 (PII-Scrubbed Lab Upload)**: Drag and drop the PDF printed from `sample-data/fake-lab-report.txt`. Show the extracted values on the editable **Confirm Lab Report Values** card, click **Confirm and use in chat**, and show the gentle template framing message.
 6. **4:30 – 5:00 (Printable Doctor Summary)**: Click **Download summary** to show the clean print-ready report with screening bands, user quotes, lab findings, and doctor questions.
+
+---
+
+## Deploy to Vercel
+
+1. **Import Repository**: Push this repository to GitHub/GitLab/Bitbucket and import it in the [Vercel Dashboard](https://vercel.com/new).
+2. **Configure Environment Variables** in Vercel (**Project Settings → Environment Variables**):
+   - `WATSONX_APIKEY`
+   - `WATSONX_PROJECT_ID`
+   - `WATSONX_URL` (e.g. `https://us-south.ml.cloud.ibm.com`)
+   - `WATSONX_MODEL` (e.g. `ibm/granite-4-h-small`)
+   - `WATSONX_VISION_MODEL` *(optional; leave empty to use the bundled local `tesseract.js` OCR for image uploads)*
+3. **Deploy**: Vercel will build the Next.js App Router app with `maxDuration = 60` on `/api/chat` and `/api/labs`, a 4 MB upload limit for lab reports, and bundled local `tessdata/eng.traineddata.gz` + `tesseract.js-core` for serverless OCR.

@@ -14,6 +14,7 @@ vi.mock("@/lib/watsonx", async (importOriginal) => {
 });
 
 import { POST } from "@/app/api/chat/route";
+import { resetRateLimits } from "@/lib/rateLimit";
 import { WatsonxApiError } from "@/lib/watsonx";
 
 function makeRequest(body: unknown): NextRequest {
@@ -26,6 +27,7 @@ function makeRequest(body: unknown): NextRequest {
 
 describe("POST /api/chat", () => {
   beforeEach(() => {
+    resetRateLimits();
     mockWatsonxChat.mockReset();
   });
 

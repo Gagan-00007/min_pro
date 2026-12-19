@@ -1,3 +1,4 @@
+import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import {
   ExtractedLabs,
@@ -6,10 +7,18 @@ import {
   extractLabsFromImage,
   extractLabsFromText,
 } from "@/lib/labs";
+import {
+  LABS_RATE_LIMIT,
+  RATE_LIMIT_WINDOW_MS,
+  checkRateLimit,
+  getClientIp,
+} from "@/lib/rateLimit";
 import { scrubText } from "@/lib/scrub";
 import { WatsonxApiError } from "@/lib/watsonx";
 
-const MAX_LAB_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const maxDuration = 60;
+
+const MAX_LAB_FILE_BYTES = 4 * 1024 * 1024; // 4 MB
 const MANUAL_ENTRY_MESSAGE =
   "I couldn't read this automatically. Please type the values from your report.";
 
@@ -89,7 +98,17 @@ async function extractPdfTextWithPdfJs(bytes: Uint8Array): Promise<string> {
 
 async function runLocalOcr(buffer: Buffer): Promise<string> {
   const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("eng");
+  const langPath = path.join(process.cwd(), "tessdata");
+  const corePath = path.join(
+    process.cwd(),
+    "node_modules",
+    "tesseract.js-core"
+  );
+  const worker = await createWorker("eng", undefined, {
+    langPath,
+    corePath,
+    cachePath: "/tmp",
+  });
   try {
     const result = await worker.recognize(buffer);
     return typeof result?.data?.text === "string" ? result.data.text : "";
@@ -100,6 +119,22 @@ async function runLocalOcr(buffer: Buffer): Promise<string> {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers);
+    const rate = checkRateLimit(
+      `labs:${ip}`,
+      LABS_RATE_LIMIT,
+      RATE_LIMIT_WINDOW_MS
+    );
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Too many lab report uploads in a short time. Please wait a few minutes before trying again.",
+        },
+        { status: 429 }
+      );
+    }
+
     const formData = await req.formData().catch(() => null);
     if (!formData) {
       return NextResponse.json(
@@ -125,7 +160,7 @@ export async function POST(req: NextRequest) {
 
     if (file.size > MAX_LAB_FILE_BYTES) {
       return NextResponse.json(
-        { error: "File exceeds the 10 MB maximum size limit." },
+        { error: "File exceeds the 4 MB maximum size limit." },
         { status: 400 }
       );
     }

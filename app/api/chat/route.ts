@@ -7,8 +7,16 @@ import {
   buildCbtSystemPrompt,
   sanitizeUserInput,
 } from "@/lib/prompts";
+import {
+  CHAT_RATE_LIMIT,
+  RATE_LIMIT_WINDOW_MS,
+  checkRateLimit,
+  getClientIp,
+} from "@/lib/rateLimit";
 import { parseAndValidateChatResponse } from "@/lib/schema";
 import { WatsonxApiError, WatsonxMessage, watsonxChat } from "@/lib/watsonx";
+
+export const maxDuration = 60;
 
 const ChatRequestSchema = z.object({
   messages: z
@@ -56,7 +64,20 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 2. Enforce 30-turn session limit
+    // 2. Best-effort per-IP rate limiting (runs AFTER crisis checks so safety is never blocked)
+    const ip = getClientIp(req.headers);
+    const rate = checkRateLimit(`chat:${ip}`, CHAT_RATE_LIMIT, RATE_LIMIT_WINDOW_MS);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "You're sending messages very quickly. Please wait a few minutes before continuing.",
+        },
+        { status: 429 }
+      );
+    }
+
+    // 3. Enforce 30-turn session limit
     const userTurnCount = messages.filter((m) => m.role === "user").length;
     if (userTurnCount > MAX_SESSION_USER_TURNS) {
       return NextResponse.json(
