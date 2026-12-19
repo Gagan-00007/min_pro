@@ -1,0 +1,21 @@
+SUNRISE DIAGNOSTICS & PATHOLOGY LAB
+Patient Name: Mr. Aarav Sharma
+Age/Sex: 29 Years / Male
+DOB: 14-05-1997
+Phone: +91 98765 43210
+Email: aarav.sharma.demo@example.com
+UHID: SDPL-2026-88412
+Address: 42 MG Road, Indiranagar, Bengaluru - 560038
+Referred by: Dr. Meera Nair
+
+------------------------------------------------------------
+BIOCHEMISTRY & HEMATOLOGY REPORT
+------------------------------------------------------------
+Test Name                  Result      Unit       Ref. Range
+TSH (Thyroid Stimulating)  6.2         mIU/L      0.4 - 4.5
+Vitamin D3 (25-OH)         13          ng/mL      30 - 100
+Vitamin B12                180         pg/mL      200 - 900
+Ferritin                   18          ng/mL      30 - 300
+Hemoglobin (Hb)            10.5        g/dL       12.0 - 16.0
+------------------------------------------------------------
+End of Report
